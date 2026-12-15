@@ -4,7 +4,7 @@
   imports = [
     "${builtins.fetchTarball {
       url = "https://github.com/Mic92/sops-nix/archive/c60841d57ffe90c58b845298e873b63cca15afdd.tar.gz";
-      sha256 = "";
+      sha256 = "sha256:01zjxg2bf3j1k58hhzs722zhid61hgr0acy500d8q7apxc5y9yhn";
     }}/modules/sops"
 
     ./backup.nix
@@ -13,6 +13,7 @@
     ./hardware-configuration.nix
     ./hass.nix
     ./obsidian.nix
+    ./partdb.nix
     ./pihole.nix
     ./syncthing.nix
     ./vaultwarden.nix

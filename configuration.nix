@@ -4,7 +4,7 @@
   imports = [
     "${builtins.fetchTarball {
       url = "https://github.com/Mic92/sops-nix/archive/031cadb3ecf121a36c6808fd920bc7475e4215e7.tar.gz";
-      sha256 = "";
+      sha256 = "sha256-aE8NIdGrZ/b9c6htSyYU7kl9tEXyLayCduCYMewX1Yw=";
     }}/modules/sops"
 
     ./backup.nix

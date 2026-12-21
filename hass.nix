@@ -1,40 +1,72 @@
 { config, lib, pkgs, ... }:
 
 {
-  systemd.tmpfiles.rules = [
-    "d /var/lib/hass 0770 root root -"
-  ];
+  services.home-assistant = {
+    enable = true;
+    configDir = "/var/lib/hass";
 
-  virtualisation.oci-containers = {
-    containers.homeassistant = {
-      volumes = [
-        "/var/lib/hass:/config"
-        "/run/dbus:/run/dbus:ro"
-      ];
-      environment.TZ = config.time.timeZone;
-      capabilities = {
-        NET_RAW = true;
-        NET_ADMIN = true;
+    extraComponents = [
+      "analytics"
+      "androidtv_remote"
+      "backup"
+      "bluetooth"
+      "brother"
+      "cast"
+      "default_config"
+      "ecovacs"
+      "esphome"
+      "fritz"
+      "fritzbox"
+      "go2rtc"
+      "group"
+      "ibeacon"
+      "ipp"
+      "isal"
+      "marketplace"
+      "met"
+      "min_max"
+      "mobile_app"
+      "openai_conversation"
+      "philips_js"
+      "sun"
+      "switch_as_x"
+      "switchbot"
+      "template"
+      "upnp"
+      "uptime"
+      "withings"
+      "zha"
+    ];
+
+    config = {
+      default_config = {};
+
+      frontend.themes = "!include_dir_merge_named themes";
+      automation = "!include automations.yaml";
+      script = "!include scripts.yaml";
+      scene = "!include scenes.yaml";
+
+      http = {
+        use_x_forwarded_for = true;
+        trusted_proxies = [ "127.0.0.1" ];
+        server_host = "127.0.0.1";
+        server_port = 8123;
       };
-      devices = [
-        "/dev/serial/by-id/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_5266936139b6ed118c46d60ea8669f5d-if00-port0:/dev/serial/by-id/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_5266936139b6ed118c46d60ea8669f5d-if00-port0"
-      ];
-      image = "ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d";
-      privileged = true;
-      extraOptions = [ "--network=host" ];
     };
   };
+
+  hardware.bluetooth.enable = true;
 
   services.esphome = {
     enable = true;
     address = "127.0.0.1";
   };
 
-  my.http.hass.port = 8123;
+  my.http.hass.port = config.services.home-assistant.config.http.server_port;
   my.http.esphome.port = config.services.esphome.port;
 
   networking.firewall = {
-    allowedTCPPorts = [ 80 443 18555 ];
+    allowedTCPPorts = [ 18555 ];
     allowedUDPPorts = [ 1900 5353 ];
   };
 }

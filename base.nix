@@ -74,6 +74,7 @@
     pkgs.tree
     pkgs.wget
     pkgs.lsof
+    pkgs.jq
   ];
   programs.vim.enable = true;
   programs.vim.defaultEditor = true;
@@ -89,19 +90,6 @@
       PasswordAuthentication = false;
       PermitRootLogin = "no";
     };
-  };
-
-  virtualisation = {
-    containers.enable = true;
-    podman = {
-      enable = true;
-      dockerCompat = true;
-      defaultNetwork.settings.dns_enabled = true;
-    };
-  };
-
-  virtualisation.oci-containers = {
-    backend = "podman";
   };
 
   sops.age = {

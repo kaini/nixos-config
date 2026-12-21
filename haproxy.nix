@@ -81,6 +81,10 @@ in {
       '';
     };
 
+    systemd.services.haproxy.reloadTriggers = [
+      config.environment.etc."haproxy.cfg".source
+    ];
+
     networking.firewall = {
       allowedTCPPorts = [ 80 443 ];
       allowedUDPPorts = [ 443 ];

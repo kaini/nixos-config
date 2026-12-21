@@ -2,6 +2,11 @@
 
 This readme file contains some notes for me.
 
+## Security model
+
+* The server is only reachable from inside my private VPN and my local LAN.
+* Physical tampering is not in scope.
+
 ## Add or edit a secret
 
 ```sh

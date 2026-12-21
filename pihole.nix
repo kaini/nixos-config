@@ -1,6 +1,12 @@
 { config, lib, pkgs, ... }:
 
 {
+  sops.secrets."pihole.env" = {
+    sopsFile = ./secrets/pihole.env;
+    format = "dotenv";
+    restartUnits = [ "pihole-ftl.service" ];
+  };
+
   services.pihole-ftl = {
     enable = true;
     openFirewallDNS = true;
@@ -27,6 +33,10 @@
     ports = [ "127.0.0.1:8001" ];
     hostName = "pihole.pushrax.com";
   };
+
+  systemd.services.pihole-ftl.serviceConfig.EnvironmentFile = lib.mkAfter [
+    config.sops.secrets."pihole.env".path
+  ];
 
   my.http.pihole.port = 8001;
 }

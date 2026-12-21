@@ -57,16 +57,25 @@
 
   hardware.bluetooth.enable = true;
 
+  sops.secrets."esphome-dashboard" = {
+    sopsFile = ./secrets/esphome.env;
+    format = "dotenv";
+    restartUnits = [ "esphome.service" ];
+  };
+
   services.esphome = {
     enable = true;
     address = "127.0.0.1";
+    remoteBuildAddress = "127.0.0.1";
+    openFirewall = false;
+    environmentFile = config.sops.secrets."esphome-dashboard".path;
   };
 
   my.http.hass.port = config.services.home-assistant.config.http.server_port;
   my.http.esphome.port = config.services.esphome.port;
 
   networking.firewall = {
-    allowedTCPPorts = [ 18555 ];
+    allowedTCPPorts = [ 6054 ];
     allowedUDPPorts = [ 1900 5353 ];
   };
 }

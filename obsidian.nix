@@ -6,7 +6,6 @@ let
     runtimeInputs = [ pkgs.obsidian-headless pkgs.coreutils pkgs.which ];
     text = ''
       LOGIN="$(ob login < /dev/null || true)"
-      echo "$LOGIN"
       if [[ "$LOGIN" != "Logged in as"* ]]; then
         echo "Not logged in to Obsidian. Please run"
         echo "  sudo -u $(whoami) $(which ob) login"
@@ -49,6 +48,21 @@ in
       ExecStart = "${pkgs.obsidian-headless}/bin/ob sync --path ${vault-dir} --continuous";
       Restart = "always";
       RestartSec = 5;
+
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      RestrictSUIDSGID = true;
+      UMask = "0077";
+      ReadWritePaths = [
+        vault-dir
+        vault-config
+      ];
     };
   };
 }

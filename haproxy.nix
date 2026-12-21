@@ -60,12 +60,12 @@ in {
             bind quic4@:443 ssl crt /var/lib/acme/homelab.pushrax.com/full.pem alpn h3
 
             http-response set-header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-            option forwarded
-            option forwardfor
-
-            filter compression
-            compression algo gzip
-            compression direction both
+            http-request del-header Forwarded
+            http-request set-header X-Real-IP %[src]
+            http-request set-header X-Forwarded-For %[src]
+            http-request set-header X-Forwarded-Proto https
+            http-request set-header X-Forwarded-Port 443
+            http-request del-header X-Forwarded-Host
 
             ${lib.concatMapAttrsStringSep "\n    " (name: value: "use_backend ${name} if { req.hdr(host) -i ${name}.pushrax.com }") cfg}
         

@@ -89,6 +89,10 @@
     settings = {
       PasswordAuthentication = false;
       PermitRootLogin = "no";
+      KbdInteractiveAuthentication = false;
+      AuthenticationMethods = "publickey";
+      AllowUsers = [ "michael" ];
+      X11Forwarding = false;
     };
   };
 

@@ -10,6 +10,8 @@
       # Vaultwarden is only reachable through the local reverse proxy.
       ROCKET_ADDRESS = "127.0.0.1";
       ROCKET_PORT = 8222;
+      IP_HEADER = "X-Real-IP";
+      IP_HEADER_TRUSTED_PROXIES = "127.0.0.1";
 
       # This instance is intended for a single, pre-created account.
       SIGNUPS_ALLOWED = false;

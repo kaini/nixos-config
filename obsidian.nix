@@ -1,11 +1,9 @@
 { config, lib, pkgs, ... }:
 
 let
-  obsidian-headless = pkgs.callPackage ./obsidian-headless/obsidian-headless.nix {};
-
   check-login-sh = pkgs.writeShellApplication {
     name = "check-obsidian-headless-login";
-    runtimeInputs = [ obsidian-headless pkgs.coreutils pkgs.which ];
+    runtimeInputs = [ pkgs.obsidian-headless pkgs.coreutils pkgs.which ];
     text = ''
       LOGIN="$(ob login < /dev/null || true)"
       echo "$LOGIN"
@@ -48,7 +46,7 @@ in
       Group = "obsidian";
       Type = "simple";
       ExecStartPre = "${check-login-sh}/bin/check-obsidian-headless-login";
-      ExecStart = "${obsidian-headless}/bin/ob sync --path ${vault-dir} --continuous";
+      ExecStart = "${pkgs.obsidian-headless}/bin/ob sync --path ${vault-dir} --continuous";
       Restart = "always";
       RestartSec = 5;
     };

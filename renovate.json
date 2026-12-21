@@ -7,19 +7,6 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Update Docker images used by NixOS oci-containers",
-      "managerFilePatterns": [
-        "/\\.nix$/"
-      ],
-      "matchStrings": [
-        "image\\s*=\\s*\"(?<depName>[a-zA-Z0-9][a-zA-Z0-9._/-]*(?::[0-9]+)?(?:/[a-zA-Z0-9._/-]+)*):(?<currentValue>[^\"@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\""
-      ],
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "docker",
-      "autoReplaceStringTemplate": "image = \"{{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}\""
-    },
-    {
-      "customType": "regex",
       "description": "Update sops-nix fetchTarball commit pin",
       "managerFilePatterns": [
         "/(^|/)configuration\\.nix$/"
@@ -32,29 +19,6 @@
       "packageNameTemplate": "https://github.com/Mic92/sops-nix",
       "datasourceTemplate": "git-refs",
       "autoReplaceStringTemplate": "https://github.com/Mic92/sops-nix/archive/{{{newDigest}}}.tar.gz\";\n      sha256 = \"\";"
-    },
-    {
-      "customType": "regex",
-      "description": "Update obsidian-headless",
-      "managerFilePatterns": [
-        "/(^|/)obsidian-headless/obsidian-headless\\.nix$/"
-      ],
-      "matchStrings": [
-        "version\\s*=\\s*\\\"(?<currentValue>[^\\\"]+)\\\";\\s*hash\\s*=\\s*\\\"[^\\\"]*\\\";"
-      ],
-      "depNameTemplate": "obsidianmd/obsidian-headless",
-      "datasourceTemplate": "github-tags",
-      "extractVersionTemplate": "^v?(?<version>.*)$",
-      "autoReplaceStringTemplate": "version = \"{{{newValue}}}\";\n  hash = \"\";"
-    }
-  ],
-  "packageRules": [
-    {
-      "description": "Pin Docker images to immutable sha256 digests",
-      "matchDatasources": [
-        "docker"
-      ],
-      "pinDigests": true
     }
   ]
 }

@@ -11,9 +11,16 @@
     enable = true;
     openFirewallDNS = true;
     settings = {
-      dns.upstreams = [ "10.0.0.1" ];
+      dns.upstreams = [ "1.1.1.1" "8.8.8.8" "1.0.0.1" "8.8.4.4" ];
       dns.interface = "enp2s0";
       dns.listeningMode = "LOCAL";
+      dns.domain.name = "fritz.box";
+      dns.hosts = [
+        "10.0.0.10 rebellion.fritz.box"
+        "10.0.0.11 voron-trident.fritz.box"
+        "10.0.0.12 printer.fritz.box"
+        "10.0.0.1 fritz.box"
+      ];
       ntp.ipv4.active = false;
       ntp.ipv6.active = false;
       ntp.sync.active = false;

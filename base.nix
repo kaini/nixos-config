@@ -19,26 +19,15 @@
   
   networking = {
     hostName = "rebellion";
-    
-    interfaces.enp2s0 = {
-      ipv4.addresses = [{
-        address = "10.0.0.10";
-        prefixLength = 24;
-      }];
-      ipv6.addresses = [{
-        address = "fd00::1010:1010:1010:1010";
-        prefixLength = 64;
-      }];
-    };
-    defaultGateway = {
-      address = "10.0.0.1";
-      interface = "enp2s0";
-    };
-    defaultGateway6 = {
-      address = "fe80::1";
-      interface = "enp2s0";
-    };
-    nameservers = ["10.0.0.1"];
+    useDHCP = false;
+    interfaces.enp2s0.useDHCP = true;
+    dhcpcd.extraConfig = ''
+      nohook resolv.conf
+    '';
+    resolvconf.extraConfig = ''
+      resolv_conf_local_only=NO
+    '';
+    nameservers = [ "127.0.0.1" "8.8.8.8" ];
   };
 
   # Select internationalisation properties.

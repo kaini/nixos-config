@@ -54,22 +54,6 @@
 
   nixpkgs.config.allowUnfree = true;
 
-  environment.systemPackages = [
-    pkgs.net-tools
-    pkgs.dnslookup
-    pkgs.openssl
-    pkgs.usbutils
-    pkgs.file
-    pkgs.tree
-    pkgs.wget
-    pkgs.lsof
-    pkgs.jq
-  ];
-  programs.vim.enable = true;
-  programs.vim.defaultEditor = true;
-  programs.htop.enable = true;
-  programs.git.enable = true;
-
   system.autoUpgrade.enable = true;
   system.autoUpgrade.allowReboot = true;
 

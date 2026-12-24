@@ -1,8 +1,16 @@
 { config, lib, pkgs, ... }:
 
+let
+  unstable = import <unstable> {};
+
+  source587352 = builtins.fetchTarball
+    "https://github.com/NixOS/nixpkgs/archive/6e6f969d403e39ad3d6e133041adc2da7e0f07be.tar.gz";
+  pr587352 = import source587352 {};
+in
 {
   services.home-assistant = {
     enable = true;
+    package = unstable.home-assistant;
     configDir = "/var/lib/hass";
 
     extraComponents = [
@@ -65,6 +73,7 @@
 
   services.esphome = {
     enable = true;
+    package = pr587352.esphome-device-builder;
     address = "127.0.0.1";
     remoteBuildAddress = "127.0.0.1";
     openFirewall = false;

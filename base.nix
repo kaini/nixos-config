@@ -56,6 +56,8 @@
 
   system.autoUpgrade.enable = true;
   system.autoUpgrade.allowReboot = true;
+  system.autoUpgrade.upgrade = false;
+  system.autoUpgrade.flags = [ "--upgrade-all" ];
 
   services.openssh = {
     enable = true;

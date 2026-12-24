@@ -14,7 +14,6 @@
     ./hass.nix
     ./obsidian.nix
     ./partdb.nix
-    ./pihole.nix
     ./syncthing.nix
     ./vaultwarden.nix
   ];

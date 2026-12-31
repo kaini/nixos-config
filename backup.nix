@@ -1,31 +1,85 @@
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  pool = "/mnt/btr_pool";
+  snapshots = "${pool}/borg-snapshots";
+  subvolumes = [ "root" "home" "var" "srv" ];
+  volumes = lib.escapeShellArgs subvolumes;
+  username = config.sops.placeholder."borg/username";
+
+  cleanup = ''
+    failed=0
+    for volume in ${volumes}; do
+      path="${snapshots}/$volume"
+      if [[ -d "$path" ]]; then
+        btrfs subvolume delete "$path" || failed=1
+      fi
+    done
+    exit "$failed"
+  '';
+in
 {
-  environment.systemPackages = [ pkgs.btrbk ];
+  sops.secrets = lib.genAttrs [ "borg/username" "borg/private_key" "borg/passphrase" ] (name: {
+    sopsFile = ./secrets/borg.yaml;
+    key = lib.removePrefix "borg/" name;
+  });
 
-  systemd.tmpfiles.rules = [
-    "d /mnt/btr_pool/btrbk_snapshots 0750 btrbk btrbk -"
-  ];
+  sops.templates."borg-ssh-config".content = ''
+    Host storagebox
+      HostName ${username}.your-storagebox.de
+      Port 23
+      User ${username}
+      IdentityFile ${config.sops.secrets."borg/private_key".path}
+      IdentitiesOnly yes
+      BatchMode yes
+      StrictHostKeyChecking yes
+  '';
 
-  services.btrbk.instances.btrbk = {
-    onCalendar = "hourly";
-    snapshotOnly = true;
+  systemd.tmpfiles.rules = [ "d ${snapshots} 0700 root root -" ];
 
-    settings = {
-      timestamp_format = "long";
-      snapshot_preserve_min = "latest";
-      snapshot_preserve = "24h 7d 4w 12m";
+  services.borgbackup.jobs.hetzner = {
+    repo = "ssh://storagebox/./";
+    doInit = false;
+    encryption = {
+      mode = "repokey";
+      passCommand = "cat ${config.sops.secrets."borg/passphrase".path}";
+    };
+    environment = {
+      BORG_RSH = "ssh -F ${config.sops.templates."borg-ssh-config".path}";
+      BORG_REMOTE_PATH = "borg-1.4";
+    };
 
-      volume."/mnt/btr_pool" = {
-        snapshot_dir = "/mnt/btr_pool/btrbk_snapshots";
+    startAt = "*-*-* 03:30:00";
+    persistentTimer = true;
+    archiveBaseName = config.networking.hostName;
+    appendFailedSuffix = false;
+    extraCreateArgs = "--stats";
+    paths = subvolumes;
+    readWritePaths = [ snapshots ];
+    preHook = ''
+      cd ${snapshots}
+      for volume in ${volumes}; do
+        btrfs subvolume snapshot -r "${pool}/$volume" "$volume"
+      done
+    '';
 
-        subvolume = {
-          root = { };
-          home = { };
-          var = { };
-          srv = { };
-        };
+    # The server must enforce --append-only for this key so compact is a no-op.
+    prune = {
+      prefix = "${config.networking.hostName}-";
+      keep = {
+        daily = 7;
+        weekly = 5;
+        monthly = 12;
       };
     };
+  };
+
+  systemd.services.borgbackup-job-hetzner = {
+    path = [ pkgs.btrfs-progs ];
+    unitConfig.RequiresMountsFor = [ pool ];
+    serviceConfig.UMask = "0077";
+    # Recover stale snapshots after power loss and clean up even on failure.
+    preStart = cleanup;
+    postStop = cleanup;
   };
 }

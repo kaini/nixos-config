@@ -2,6 +2,14 @@
 
 This readme file contains some notes for me.
 
+The current NixOS channels are:
+
+```
+$ sudo nix-channel --list
+nixos https://channels.nixos.org/nixos-26.11
+unstable https://channels.nixos.org/nixos-unstable
+```
+
 ## Security model
 
 * The server is only reachable from inside my private VPN and my local LAN.
@@ -13,10 +21,22 @@ This readme file contains some notes for me.
 nix-shell -p sops --run "sops secrets/example.yaml"
 ```
 
-## Test a derivation
+## Access Borg
+
+`~/.ssh/config`
+```plain
+Host storagebox
+    HostName XXXXXXXX.your-storagebox.de
+    Port 23
+    User XXXXXXXX
+    IdentitiesOnly yes
+    BatchMode yes
+    StrictHostKeyChecking yes
+```
 
 ```sh
-nix-build --expr '(import <nixpkgs> {}).callPackage ./default.nix {}'
+nix-shell -p borgbackup
+borg list ssh://storagebox/./nixos-borg
 ```
 
 ## Development machine setup

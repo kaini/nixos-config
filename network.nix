@@ -8,6 +8,19 @@ let
   router4 = "10.0.0.10";
   router6 = "${prefix}10";
   blocklist = "/var/lib/dns-blocklist/servers.conf";
+
+  vpn = "wg0";
+  vpnPort = 51820;
+  iphone4 = "10.0.0.199";
+  iphone6 = "${prefix}199";
+  iphonePublicKey = "+fwvDI1JoueXm3yDNMIHzyRlwYrMyy+vWReJvdqPQmE=";
+  # iPhone peer endpoint: vpn.pushrax.com:51820
+  # On the iPhone, set DNS to 10.0.0.10 and search domain to lan.
+  # Peer Allowed IPs: 10.0.0.0/24, fdcf:0b4f:0a1c:f1c7::/64 (split tunnel).
+  lanPorts = {
+    allowedTCPPorts = lib.unique config.my.firewall.openLanTcp;
+    allowedUDPPorts = lib.unique config.my.firewall.openLanUdp;
+  };
 in
 {
   _module.args.routerLan = {
@@ -15,6 +28,20 @@ in
     addressService = "network-addresses-${lan}.service";
     ipv4 = router4;
     ipv6 = router6;
+  };
+
+  # Forward local IPv6 between LAN and VPN without enabling WAN routing.
+  boot.kernel.sysctl = {
+    "net.ipv6.conf.${lan}.force_forwarding" = 1;
+    "net.ipv6.conf.${vpn}.force_forwarding" = 1;
+    "net.ipv6.conf.${lan}.forwarding" = 1; # Required for proxy NDP replies.
+    "net.ipv6.conf.${lan}.proxy_ndp" = 1;
+  };
+
+  # The LAN device must exist before installing proxy neighbors.
+  systemd.services."wireguard-${vpn}" = {
+    wants = [ "sys-subsystem-net-devices-${lan}.device" ];
+    after = [ "sys-subsystem-net-devices-${lan}.device" ];
   };
 
   networking = {
@@ -27,6 +54,29 @@ in
       ipv6.addresses = [ { address = router6; prefixLength = 64; } ];
     };
     interfaces.${wan}.useDHCP = true;
+
+    wireguard.interfaces.${vpn} = {
+      listenPort = vpnPort;
+      # Server public key for the app: wg pubkey < /var/lib/wireguard/server.key
+      privateKeyFile = "/var/lib/wireguard/server.key";
+      peers = [{
+        name = "iphone";
+        publicKey = iphonePublicKey;
+        presharedKeyFile = "/var/lib/wireguard/iphone.psk";
+        allowedIPs = [ "${iphone4}/32" "${iphone6}/128" ];
+      }];
+
+      # Proxy only the phone's addresses on Ethernet. WireGuard installs the
+      # more specific host routes over wg0, so no LAN-side NAT is needed.
+      postSetup = ''
+        ip neigh replace proxy ${iphone4} dev ${lan}
+        ip -6 neigh replace proxy ${iphone6} dev ${lan}
+      '';
+      preShutdown = ''
+        ip neigh del proxy ${iphone4} dev ${lan} || true
+        ip -6 neigh del proxy ${iphone6} dev ${lan} || true
+      '';
+    };
 
     # Never install provider DNS servers, even when the local resolver is down.
     dhcpcd.extraConfig = ''
@@ -51,10 +101,39 @@ in
       extraInputRules = ''
         iifname "${wan}" meta nfproto ipv4 udp sport 67 udp dport 68 accept
       '';
-      interfaces.${lan} = {
-        allowedTCPPorts = lib.unique config.my.firewall.openLanTcp;
-        allowedUDPPorts = lib.unique config.my.firewall.openLanUdp;
-      };
+      interfaces.${wan}.allowedUDPPorts = [ vpnPort ];
+      interfaces.${lan} = lanPorts;
+      interfaces.${vpn} = lanPorts;
+      extraForwardRules = lib.mkBefore ''
+        iifname "${vpn}" oifname "${lan}" accept
+        iifname "${vpn}" drop
+        iifname "${lan}" oifname "${vpn}" accept
+        meta nfproto ipv6 oifname "${wan}" drop
+      '';
+    };
+  };
+
+  systemd.timers.vpn-ddns = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "30s";
+      OnUnitActiveSec = "30s";
+      AccuracySec = "1s";
+    };
+  };
+
+  systemd.services.vpn-ddns = {
+    description = "Update vpn.pushrax.com in Gandi LiveDNS";
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" "dnsmasq.service" "unbound.service" ];
+    path = [ pkgs.iproute2 ];
+    serviceConfig = {
+      Type = "oneshot";
+      DynamicUser = true;
+      StateDirectory = "vpn-ddns";
+      EnvironmentFile = config.sops.secrets."acme.env".path;
+      ExecStart = "${pkgs.python3}/bin/python3 ${./vpn-ddns.py} ${wan}";
+      TimeoutStartSec = "25s";
     };
   };
 
@@ -62,7 +141,8 @@ in
     enable = true;
     resolveLocalQueries = false;
     settings = {
-      interface = lan;
+      interface = [ lan vpn ];
+      no-dhcp-interface = vpn;
       bind-dynamic = true;
       no-hosts = true;
       no-resolv = true;

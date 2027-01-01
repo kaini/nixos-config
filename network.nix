@@ -2,7 +2,8 @@
 
 let
   lan = "enp2s0";
-  wan = "enp3s0";
+  wanPhysical = "enp3s0";
+  wan = "wan31";
   domain = "lan";
   prefix = "fdcf:0b4f:0a1c:f1c7::";
   router4 = "10.0.0.10";
@@ -44,16 +45,29 @@ in
     after = [ "sys-subsystem-net-devices-${lan}.device" ];
   };
 
+  # A live switch can restart dhcpcd while network.target is already active.
+  systemd.services.dhcpcd = {
+    requires = [ "${wan}-netdev.service" ];
+    after = [ "${wan}-netdev.service" ];
+  };
+
   networking = {
     hostName = "rebellion";
     inherit domain;
     search = [ domain ];
     useDHCP = false;
-    interfaces.${lan} = {
-      ipv4.addresses = [ { address = router4; prefixLength = 24; } ];
-      ipv6.addresses = [ { address = router6; prefixLength = 64; } ];
+    interfaces = {
+      ${lan} = {
+        ipv4.addresses = [ { address = router4; prefixLength = 24; } ];
+        ipv6.addresses = [ { address = router6; prefixLength = 64; } ];
+      };
+      ${wan}.useDHCP = true;
+      ${wanPhysical}.useDHCP = false;
     };
-    interfaces.${wan}.useDHCP = true;
+    vlans.${wan} = {
+      id = 31;
+      interface = wanPhysical;
+    };
 
     wireguard.interfaces.${vpn} = {
       listenPort = vpnPort;

@@ -1,5 +1,12 @@
-{ config, lib, pkgs, ... }:
+{ lib, ... }:
 
+let
+  lanPorts = protocol: lib.mkOption {
+    type = lib.types.listOf lib.types.port;
+    default = [];
+    description = "${protocol} ports to open on the LAN interface only.";
+  };
+in
 {
   imports = [
     "${builtins.fetchTarball {
@@ -19,6 +26,22 @@
     ./vaultwarden.nix
   ];
 
+  options.my = {
+    http = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.submodule {
+        options.port = lib.mkOption {
+          type = lib.types.port;
+        };
+      });
+      default = {};
+    };
+
+    firewall = {
+      openLanTcp = lanPorts "TCP";
+      openLanUdp = lanPorts "UDP";
+    };
+  };
+
   # This option defines the first version of NixOS you have installed on this particular machine,
   # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
   #
@@ -36,5 +59,5 @@
   # and migrated your data accordingly.
   #
   # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "26.05"; # Did you read the comment?
+  config.system.stateVersion = "26.05"; # Did you read the comment?
 }

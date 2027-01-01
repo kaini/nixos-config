@@ -12,6 +12,7 @@
     ./haproxy.nix
     ./hardware-configuration.nix
     ./hass.nix
+    ./network.nix
     ./obsidian.nix
     ./partdb.nix
     ./syncthing.nix

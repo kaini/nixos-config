@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, routerLan, ... }:
 
 {
   sops.secrets."syncthing-gui-password" = {
@@ -13,9 +13,25 @@
     restartUnits = [ "syncthing-init.service" ];
   };
 
+  systemd.services.syncthing = {
+    wants = [ routerLan.addressService ];
+    after = [ routerLan.addressService ];
+  };
+
   services.syncthing = {
     enable = true;
-    openDefaultPorts = true;
+    openDefaultPorts = false;
+
+    settings.options = {
+      listenAddresses = [
+        "tcp4://${routerLan.ipv4}:22000"
+        "tcp6://[${routerLan.ipv6}]:22000"
+        "quic4://${routerLan.ipv4}:22000"
+        "quic6://[${routerLan.ipv6}]:22000"
+      ];
+      natEnabled = false;
+      relaysEnabled = false;
+    };
 
     # The GUI is only reachable through the local reverse proxy.
     guiAddress = "127.0.0.1:8384";
@@ -29,4 +45,6 @@
   };
 
   my.http.syncthing.port = 8384;
+  my.firewall.openLanTcp = [ 22000 ];
+  my.firewall.openLanUdp = [ 21027 22000 ];
 }

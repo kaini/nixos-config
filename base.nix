@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, routerLan, ... }:
 
 {
   boot.loader.systemd-boot.enable = true;
@@ -15,19 +15,6 @@
     device = "/dev/disk/by-uuid/b8335a66-f76b-47a3-908a-a132f3df68bb";
     fsType = "btrfs";
     options = [ "subvolid=5" "noatime" ];
-  };
-  
-  networking = {
-    hostName = "rebellion";
-    useDHCP = false;
-    interfaces.enp2s0.useDHCP = true;
-    dhcpcd.extraConfig = ''
-      nohook resolv.conf
-    '';
-    resolvconf.extraConfig = ''
-      resolv_conf_local_only=NO
-    '';
-    nameservers = [ "127.0.0.1" "8.8.8.8" ];
   };
 
   # Select internationalisation properties.
@@ -59,7 +46,15 @@
   system.autoUpgrade.upgrade = false;
   system.autoUpgrade.flags = [ "--upgrade-all" ];
 
+  systemd.services.sshd = {
+    wants = [ routerLan.addressService ];
+    after = [ routerLan.addressService ];
+  };
   services.openssh = {
+    listenAddresses = map (addr: { inherit addr; }) [
+      "127.0.0.1" "::1" routerLan.ipv4 routerLan.ipv6
+    ];
+    openFirewall = false;
     enable = true;
     settings = {
       PasswordAuthentication = false;
@@ -70,6 +65,7 @@
       X11Forwarding = false;
     };
   };
+  my.firewall.openLanTcp = config.services.openssh.ports;
 
   sops.age = {
     sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];

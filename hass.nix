@@ -75,9 +75,6 @@ in
 
   my.http.hass.port = config.services.home-assistant.config.http.server_port;
   my.http.esphome.port = config.services.esphome.port;
-
-  networking.firewall = {
-    allowedTCPPorts = [ 6054 ];
-    allowedUDPPorts = [ 1900 5353 ];
-  };
+  my.firewall.openLanTcp = [ 6054 ];
+  my.firewall.openLanUdp = [ 1900 5353 ];
 }

@@ -1,7 +1,9 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, routerLan, ... }:
 
 let
   cfg = config.my.http;
+  addresses = [ "127.0.0.1" "[::1]" routerLan.ipv4 "[${routerLan.ipv6}]" ];
+  listeners = port: lib.concatMapStringsSep "," (addr: "${addr}:${toString port}") addresses;
 in {
   options.my.http = lib.mkOption {
     type = lib.types.attrsOf (lib.types.submodule ({ port, ... }: {
@@ -52,12 +54,13 @@ in {
             timeout tunnel 1h
 
         frontend http
-            bind :80
+            bind ${listeners 80}
             http-request redirect scheme https code 301
 
         frontend https
-            bind :443 ssl crt /var/lib/acme/homelab.pushrax.com/full.pem alpn h2,http/1.1
-            bind quic4@:443 ssl crt /var/lib/acme/homelab.pushrax.com/full.pem alpn h3
+            bind ${listeners 443} ssl crt /var/lib/acme/homelab.pushrax.com/full.pem alpn h2,http/1.1
+            bind quic4@127.0.0.1:443,quic4@${routerLan.ipv4}:443 ssl crt /var/lib/acme/homelab.pushrax.com/full.pem alpn h3
+            bind quic6@[::1]:443,quic6@[${routerLan.ipv6}]:443 ssl crt /var/lib/acme/homelab.pushrax.com/full.pem alpn h3
 
             http-response set-header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
             http-request del-header Forwarded
@@ -81,15 +84,13 @@ in {
       '';
     };
 
-    systemd.services.haproxy.reloadTriggers = [
-      config.environment.etc."haproxy.cfg".source
-    ];
-
-    networking.firewall = {
-      allowedTCPPorts = [ 80 443 ];
-      allowedUDPPorts = [ 443 ];
+    systemd.services.haproxy = {
+      wants = [ routerLan.addressService ];
+      after = [ routerLan.addressService ];
+      reloadTriggers = [ config.environment.etc."haproxy.cfg".source ];
     };
 
-    services.pihole-ftl.settings.dns.hosts = lib.mapAttrsToList (name: value: "10.0.0.10 ${name}.pushrax.com") cfg;
+    my.firewall.openLanTcp = [ 80 443 ];
+    my.firewall.openLanUdp = [ 443 ];
   };
 }

@@ -21,6 +21,8 @@
   services.syncthing = {
     enable = true;
     openDefaultPorts = false;
+    overrideDevices = false;
+    overrideFolders = false;
 
     settings.options = {
       listenAddresses = [

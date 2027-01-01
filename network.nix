@@ -7,6 +7,7 @@ let
   prefix = "fdcf:0b4f:0a1c:f1c7::";
   router4 = "10.0.0.10";
   router6 = "${prefix}10";
+  blocklist = "/var/lib/dns-blocklist/servers.conf";
 in
 {
   _module.args.routerLan = {
@@ -66,6 +67,7 @@ in
       no-hosts = true;
       no-resolv = true;
       server = [ "127.0.0.1#5335" ];
+      servers-file = blocklist;
       cache-size = 0; # Unbound caches validated responses.
       stop-dns-rebind = true;
       inherit domain;
@@ -100,6 +102,53 @@ in
       enable-ra = true;
       ra-param = "${lan},0,0";
     };
+  };
+
+  # Allow dnsmasq to start before the first successful download.
+  systemd.tmpfiles.rules = [ "f ${blocklist} 0644 root root -" ];
+
+  systemd.timers.dns-blocklist = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnUnitActiveSec = "24h";
+    };
+  };
+
+  systemd.services.dns-blocklist = {
+    description = "Update HaGeZi Multi PRO and Threat Intelligence Feeds";
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" "dnsmasq.service" "unbound.service" ];
+    path = [ pkgs.curl pkgs.gawk pkgs.systemd ];
+    serviceConfig = {
+      Type = "oneshot";
+      StateDirectory = "dns-blocklist";
+      WorkingDirectory = "/var/lib/dns-blocklist";
+    };
+    script = ''
+      set -euo pipefail
+      export LC_ALL=C
+      tmp=$(mktemp -d)
+      trap 'rm -rf "$tmp"' EXIT
+
+      # Only server=/domain/ rules can be reloaded via servers-file on SIGHUP.
+      for list in pro tif; do
+        curl --fail --silent --show-error --compressed --retry 3 --max-time 180 \
+          "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/dnsmasq/$list.txt" \
+          -o "$tmp/$list"
+        awk '
+          /^# Number of entries: / { expected = $5 }
+          /^#/ { next }
+          /^local=\/[a-zA-Z0-9._-]+\/$/ { sub(/^local=/, "server="); print; count++; next }
+          { exit 1 }
+          END { if (!count || count != expected) exit 1 }
+        ' "$tmp/$list" >> "$tmp/servers.conf"
+      done
+
+      chmod 0644 "$tmp/servers.conf"
+      mv "$tmp/servers.conf" ${blocklist}
+      systemctl reload dnsmasq.service
+    '';
   };
 
   services.unbound = {
